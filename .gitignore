@@ -1,0 +1,12 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno y credenciales - NUNCA subir al repositorio
+.env
+*.json
+!package.json
+!package-lock.json
+
+# Archivos de prueba y temporales
+test.png
+*.pdf

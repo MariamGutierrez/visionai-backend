@@ -1,0 +1,20 @@
+{
+  "name": "visionai-backend",
+  "version": "1.0.0",
+  "description": "Cloud Function intermediaria para Google Cloud Vision API",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=visionai --port=3001",
+    "test": "node test.js",
+    "deploy": "gcloud functions deploy visionai --runtime nodejs20 --trigger-http --allow-unauthenticated --entry-point visionai"
+  },
+  "dependencies": {
+    "@google-cloud/functions-framework": "^3.3.0",
+    "cors": "^2.8.5",
+    "google-auth-library": "^9.14.0",
+    "dotenv": "^16.4.5"
+  }
+}
