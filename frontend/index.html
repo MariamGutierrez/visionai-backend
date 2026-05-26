@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VisionAI · Multi-Cloud Demo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --paper:    #F2F0E9;
+      --paper-2:  #FBFAF5;
+      --ink:      #18160F;
+      --ink-soft: #514C42;
+      --muted:    #908A7C;
+      --line:     #E2DDD0;
+      --line-2:   #D4CDBC;
+      --accent:   #B65A1F;
+      --accent-2: #C9742F;
+      --gcp:   #5b7fd6;
+      --azure: #4a98d4;
+      --aws:   #d99445;
+      --notice-bg: #faeee6;
+      --notice-line: #e8c4ad;
+      --notice-ink: #8a3d12;
+
+      --r: 14px;
+      --ease: cubic-bezier(.22, .61, .36, 1);
+
+      --serif: "Fraunces", Georgia, "Times New Roman", serif;
+      --sans:  "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono:  "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: radial-gradient(130% 90% at 50% -20%, #FCFAF3 0%, var(--paper) 58%) fixed;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: .04;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: clamp(40px, 7vw, 88px) clamp(20px, 5vw, 56px) clamp(56px, 10vw, 104px);
+    }
+
+    /* ---------- Header (full width) ---------- */
+    .overline {
+      font-family: var(--mono);
+      font-size: .72rem;
+      letter-spacing: .26em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .overline::before { content: ""; width: 28px; height: 1px; background: var(--accent); display: inline-block; }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(2.7rem, 8vw, 4.8rem);
+      line-height: .98;
+      letter-spacing: -.02em;
+      margin: 0 0 22px;
+    }
+    h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      font-family: var(--mono);
+      font-size: .78rem;
+      color: var(--ink-soft);
+    }
+    .flow b { font-weight: 500; color: var(--ink); }
+    .flow .sep, .flow .prov { color: var(--muted); }
+
+    .rule {
+      height: 1px;
+      background: linear-gradient(90deg, var(--line-2), transparent);
+      margin: clamp(30px, 5vw, 48px) 0;
+      border: 0;
+    }
+
+    /* ---------- Two-column grid ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 4.6fr) minmax(0, 5.4fr);
+      gap: clamp(36px, 5vw, 72px);
+      align-items: start;
+    }
+    .col-input { min-width: 0; }
+    .col-label {
+      font-family: var(--mono);
+      font-size: .7rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    @media (max-width: 880px) {
+      .grid { grid-template-columns: 1fr; gap: 44px; }
+      .empty-state { min-height: 220px; }
+    }
+
+    /* Aprovechar la altura completa de la ventana en escritorio */
+    @media (min-width: 881px) {
+      .wrap { min-height: 100vh; display: flex; flex-direction: column; }
+      .grid { flex: 1; align-items: stretch; }
+      .col-input, .col-output { display: flex; flex-direction: column; }
+      .input-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+      .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .results { flex: 1; display: flex; flex-direction: column; }
+      .results .step { flex: 1; align-content: center; }
+      .foot { margin-top: clamp(40px, 5vw, 64px); }
+    }
+
+    /* ---------- Form ---------- */
+    .field { margin-bottom: 22px; }
+    .label {
+      display: block;
+      font-family: var(--mono);
+      font-size: .7rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .dropzone {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      padding: 20px;
+      background: var(--paper-2);
+      border: 1.5px dashed var(--line-2);
+      border-radius: var(--r);
+      cursor: pointer;
+      transition: border-color .25s var(--ease), background .25s var(--ease), transform .25s var(--ease);
+      text-align: left;
+    }
+    .dropzone:hover, .dropzone:focus-visible { border-color: var(--accent); background: #fff; outline: none; }
+    .dropzone.drag { border-color: var(--accent); background: #fff; border-style: solid; transform: scale(1.008); }
+    .dropzone.has-file { border-style: solid; border-color: var(--line-2); }
+
+    .dz-icon {
+      flex: 0 0 auto; width: 46px; height: 46px;
+      display: grid; place-items: center;
+      border-radius: 11px; background: var(--paper); border: 1px solid var(--line); color: var(--accent);
+    }
+    .dz-icon svg { width: 22px; height: 22px; }
+    .dz-text { min-width: 0; }
+    .dz-title { font-weight: 600; font-size: .96rem; }
+    .dz-sub { font-size: .84rem; color: var(--muted); margin-top: 2px; }
+
+    .thumb { flex: 0 0 auto; width: 54px; height: 54px; border-radius: 9px; object-fit: cover; border: 1px solid var(--line-2); background: var(--paper); }
+    .dz-meta { min-width: 0; flex: 1; }
+    .dz-name { display: block; font-weight: 600; font-size: .94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dz-size { display: block; font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-top: 2px; }
+    .dz-clear {
+      flex: 0 0 auto; border: 1px solid var(--line-2); background: transparent; color: var(--ink-soft);
+      font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; transition: border-color .2s, color .2s;
+    }
+    .dz-clear:hover { border-color: var(--accent); color: var(--accent); }
+
+    input[type="text"] {
+      width: 100%; padding: 13px 15px;
+      font-family: var(--mono); font-size: .9rem; color: var(--ink);
+      background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 10px;
+      transition: border-color .2s, background .2s;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); background: #fff; }
+
+    .btn {
+      position: relative; width: 100%; margin-top: 6px; padding: 16px 24px;
+      border: none; border-radius: 11px; background: var(--ink); color: var(--paper-2);
+      font-family: var(--sans); font-size: 1.02rem; font-weight: 600; letter-spacing: .01em;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+      overflow: hidden; transition: background .3s var(--ease), transform .15s var(--ease);
+    }
+    .btn:hover:not(:disabled) { background: var(--accent); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: .55; cursor: progress; }
+    .btn .arrow { transition: transform .3s var(--ease); }
+    .btn:hover:not(:disabled) .arrow { transform: translateX(5px); }
+    .btn.loading .arrow { display: none; }
+    .btn .dots { display: none; }
+    .btn.loading .dots { display: inline-flex; gap: 5px; }
+    .btn .dots span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 1.1s var(--ease) infinite; }
+    .btn .dots span:nth-child(2) { animation-delay: .18s; }
+    .btn .dots span:nth-child(3) { animation-delay: .36s; }
+    @keyframes blink { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+    .notice {
+      display: none; align-items: flex-start; gap: 11px; margin-top: 20px; padding: 14px 16px;
+      background: var(--notice-bg); border: 1px solid var(--notice-line); border-radius: 11px;
+      color: var(--notice-ink); font-size: .9rem;
+    }
+    .notice.show { display: flex; animation: rise .4s var(--ease) both; }
+    .notice svg { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; }
+
+    /* ---------- Output column ---------- */
+    .empty-state {
+      border: 1px dashed var(--line-2);
+      border-radius: var(--r);
+      padding: clamp(40px, 6vw, 72px) 28px;
+      text-align: center;
+    }
+    .empty-state .es-no {
+      font-family: var(--serif); font-size: 2.1rem; letter-spacing: .14em;
+      color: var(--line-2); margin-bottom: 16px;
+    }
+    .empty-state p { margin: 0 auto; max-width: 34ch; color: var(--muted); font-size: .92rem; }
+
+    .step {
+      display: grid; grid-template-columns: auto 1fr; gap: 0 20px;
+      padding: 24px 0; border-top: 1px solid var(--line);
+    }
+    .step:first-child { padding-top: 0; border-top: 0; }
+    .step:last-child { border-bottom: 0; }
+    .step + .step { border-top: 1px solid var(--line); }
+
+    .step-no { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; color: var(--accent); line-height: 1; padding-top: 2px; }
+    .step-main { min-width: 0; }
+    .step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 12px; }
+    .step-title { font-weight: 600; font-size: 1.04rem; }
+    .tag {
+      font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--ink-soft); background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px 10px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }
+    .dot.gcp { background: var(--gcp); }
+    .dot.azure { background: var(--azure); }
+    .dot.aws { background: var(--aws); }
+
+    .body { font-size: 1rem; white-space: pre-wrap; word-break: break-word; min-height: 1.5em; }
+    .body.translated { font-family: var(--serif); font-size: 1.18rem; line-height: 1.45; }
+    .body.empty { color: var(--muted); font-style: italic; }
+    .meta { margin-top: 12px; font-family: var(--mono); font-size: .74rem; letter-spacing: .04em; color: var(--muted); }
+
+    audio { width: 100%; margin-top: 4px; filter: grayscale(.4) contrast(1.02); }
+
+    .sk { border-radius: 6px; background: var(--line); position: relative; overflow: hidden; }
+    .sk::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+      transform: translateX(-100%); animation: shimmer 1.3s infinite;
+    }
+    .sk.l1 { height: 13px; width: 92%; margin-bottom: 9px; }
+    .sk.l2 { height: 13px; width: 74%; margin-bottom: 9px; }
+    .sk.l3 { height: 13px; width: 58%; }
+    @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+    .foot {
+      margin-top: clamp(48px, 8vw, 80px);
+      padding-top: 24px; border-top: 1px solid var(--line);
+      font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--muted); text-align: center;
+    }
+    .foot b { color: var(--ink-soft); font-weight: 500; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .reveal { opacity: 0; animation: rise .7s var(--ease) forwards; }
+    .reveal.d1 { animation-delay: .05s; }
+    .reveal.d2 { animation-delay: .14s; }
+    .reveal.d3 { animation-delay: .23s; }
+    .reveal.d4 { animation-delay: .32s; }
+    .reveal.d5 { animation-delay: .41s; }
+
+    @media (max-width: 480px) {
+      .dropzone { flex-wrap: wrap; }
+      .step { grid-template-columns: 1fr; gap: 8px; }
+      .step-no { font-size: 1.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="overline reveal d1">Multi-Cloud Demo</p>
+      <h1 class="reveal d1">Vision<em>AI</em></h1>
+      <div class="flow reveal d2">
+        <span><b>Extraer</b> <span class="prov">· GCP</span></span>
+        <span class="sep">&rarr;</span>
+        <span><b>Traducir</b> <span class="prov">· Azure</span></span>
+        <span class="sep">&rarr;</span>
+        <span><b>Reproducir</b> <span class="prov">· AWS</span></span>
+      </div>
+    </header>
+
+    <hr class="rule reveal d2">
+
+    <div class="grid">
+      <!-- Columna izquierda: entrada -->
+      <section class="col-input reveal d3">
+        <p class="col-label">Entrada</p>
+
+        <div class="input-body">
+        <div class="field">
+          <span class="label">Imagen</span>
+          <label class="dropzone" id="dropzone" tabindex="0">
+            <span class="dz-icon" id="dzIconBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </span>
+            <span class="dz-text" id="dzText">
+              <span class="dz-title">Arrastra una imagen o haz clic</span>
+              <span class="dz-sub">PNG, JPG · con texto para extraer</span>
+            </span>
+            <input type="file" id="file" accept="image/*" hidden>
+          </label>
+        </div>
+
+        <div class="field">
+          <span class="label">URL del backend</span>
+          <input type="text" id="backendUrl" value="http://localhost:3002" spellcheck="false" autocomplete="off">
+        </div>
+
+        <button class="btn" id="processBtn">
+          <span class="txt">Procesar imagen</span>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+          <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+
+        <div class="notice" id="notice" role="alert" aria-live="assertive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.5"/>
+          </svg>
+          <span id="noticeText"></span>
+        </div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: resultados -->
+      <section class="col-output reveal d4">
+        <p class="col-label">Resultado</p>
+
+        <div class="empty-state" id="emptyState">
+          <div class="es-no">01 &middot; 02 &middot; 03</div>
+          <p>Sube una imagen y pulsa procesar para ver el texto extra&iacute;do, su traducci&oacute;n al ingl&eacute;s y el audio.</p>
+        </div>
+
+        <div class="results" id="results" hidden aria-live="polite">
+          <div class="step">
+            <div class="step-no">01</div>
+            <div class="step-main">
+              <div class="step-head">
+                <span class="step-title">Texto extra&iacute;do</span>
+                <span class="tag"><span class="dot gcp"></span>Google Cloud Vision</span>
+              </div>
+              <div class="body" id="ocrBody"></div>
+              <div class="meta" id="ocrMeta"></div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-no">02</div>
+            <div class="step-main">
+              <div class="step-head">
+                <span class="step-title">Traducci&oacute;n al ingl&eacute;s</span>
+                <span class="tag"><span class="dot azure"></span>Azure AI Translator</span>
+              </div>
+              <div class="body translated" id="translationBody"></div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-no">03</div>
+            <div class="step-main">
+              <div class="step-head">
+                <span class="step-title">Audio en ingl&eacute;s</span>
+                <span class="tag"><span class="dot aws"></span>AWS Polly &middot; Joanna</span>
+              </div>
+              <div class="body" id="audioBody"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="foot reveal d5">GCP Vision &middot; Azure Translator &middot; AWS Polly &mdash; <b>un solo programa</b></p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fileInput = $('file');
+    const dropzone = $('dropzone');
+    const dzText = $('dzText');
+    const dzIconBox = $('dzIconBox');
+    const backendUrl = $('backendUrl');
+    const processBtn = $('processBtn');
+    const notice = $('notice');
+    const noticeText = $('noticeText');
+    const emptyState = $('emptyState');
+    const results = $('results');
+    const ocrBody = $('ocrBody');
+    const ocrMeta = $('ocrMeta');
+    const translationBody = $('translationBody');
+    const audioBody = $('audioBody');
+
+    let imageDataUrl = null;
+    let currentName = 'image.jpg';
+
+    function fmtSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith('image/')) { showNotice('Selecciona un archivo de imagen válido.'); return; }
+      currentName = file.name || 'image.jpg';
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imageDataUrl = e.target.result;
+        dropzone.classList.add('has-file');
+        dzIconBox.outerHTML = '<img class="thumb" id="dzIconBox" src="' + imageDataUrl + '" alt="">';
+        dzText.outerHTML =
+          '<span class="dz-meta" id="dzText">' +
+            '<span class="dz-name">' + escapeHtml(currentName) + '</span>' +
+            '<span class="dz-size">' + fmtSize(file.size) + '</span>' +
+          '</span>' +
+          '<button type="button" class="dz-clear" id="dzClear">Quitar</button>';
+        $('dzClear').addEventListener('click', clearFile);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearFile(ev) { ev.preventDefault(); ev.stopPropagation(); fileInput.value = ''; location.reload(); }
+
+    fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
+    ['dragenter', 'dragover'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+    dropzone.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+    dropzone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+
+    function showNotice(msg) { noticeText.textContent = msg; notice.classList.add('show'); }
+    function hideNotice() { notice.classList.remove('show'); }
+    function setEmpty(el, txt) { el.textContent = txt; el.classList.add('empty'); }
+    function setText(el, txt) { el.textContent = txt; el.classList.remove('empty'); }
+
+    function showSkeletons() {
+      emptyState.hidden = true;
+      results.hidden = false;
+      const sk = '<div class="sk l1"></div><div class="sk l2"></div><div class="sk l3"></div>';
+      ocrBody.className = 'body'; ocrBody.innerHTML = sk; ocrMeta.textContent = '';
+      translationBody.className = 'body translated'; translationBody.innerHTML = sk;
+      audioBody.className = 'body'; audioBody.innerHTML = '<div class="sk l1"></div>';
+    }
+
+    function setLoading(on) {
+      processBtn.disabled = on;
+      processBtn.classList.toggle('loading', on);
+      processBtn.querySelector('.txt').textContent = on ? 'Procesando' : 'Procesar imagen';
+    }
+
+    processBtn.addEventListener('click', async () => {
+      hideNotice();
+      if (!imageDataUrl) { showNotice('Primero selecciona una imagen.'); return; }
+      const url = backendUrl.value.trim();
+      if (!url) { showNotice('Indica la URL del backend.'); return; }
+
+      setLoading(true);
+      showSkeletons();
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: imageDataUrl, filename: currentName }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+
+        if (data.ocr && data.ocr.full_text) {
+          setText(ocrBody, data.ocr.full_text);
+          const parts = [];
+          if (typeof data.ocr.word_count === 'number') parts.push(data.ocr.word_count + ' palabras');
+          if (data.ocr.detected_language && data.ocr.detected_language !== 'und') parts.push('idioma ' + data.ocr.detected_language);
+          ocrMeta.textContent = parts.join('  ·  ');
+        } else {
+          setEmpty(ocrBody, data.warning || 'Sin texto detectado.');
+          ocrMeta.textContent = '';
+        }
+
+        if (data.translation && data.translation.translated_text) setText(translationBody, data.translation.translated_text);
+        else setEmpty(translationBody, '—');
+
+        audioBody.className = 'body';
+        if (data.audio && data.audio.data) {
+          audioBody.innerHTML = '';
+          const audio = document.createElement('audio');
+          audio.controls = true;
+          audio.src = 'data:' + (data.audio.mime || 'audio/mpeg') + ';base64,' + data.audio.data;
+          audioBody.appendChild(audio);
+        } else {
+          setEmpty(audioBody, '—');
+        }
+
+        if (data.error) showNotice(data.error);
+        else if (data.warning) showNotice(data.warning);
+
+      } catch (err) {
+        showNotice('Error: ' + err.message);
+        results.hidden = true;
+        emptyState.hidden = false;
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>

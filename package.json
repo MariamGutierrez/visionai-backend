@@ -8,10 +8,13 @@
   },
   "scripts": {
     "start": "npx @google-cloud/functions-framework --target=visionai --port=3001",
+    "start:process": "npx @google-cloud/functions-framework --target=process --port=3002",
     "test": "node test.js",
-    "deploy": "gcloud functions deploy visionai --runtime nodejs20 --trigger-http --allow-unauthenticated --entry-point visionai"
+    "deploy": "gcloud functions deploy visionai --runtime nodejs20 --trigger-http --allow-unauthenticated --entry-point visionai",
+    "deploy:process": "gcloud functions deploy process --runtime nodejs20 --trigger-http --allow-unauthenticated --entry-point process"
   },
   "dependencies": {
+    "@aws-sdk/client-polly": "^3.700.0",
     "@google-cloud/functions-framework": "^3.3.0",
     "cors": "^2.8.5",
     "google-auth-library": "^9.14.0",
